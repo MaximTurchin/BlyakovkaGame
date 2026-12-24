@@ -1,13 +1,13 @@
-// Звук игры: реальные аудиофайлы из папки проекта + WebAudio для микса.
+// Звук игры: реальные аудиофайлы из папки audio/ + WebAudio для микса.
 //
-// Файлы (корень проекта и подпапка cry/):
-//   engine        uninterrupted-peppy-engine-sound.mp3 — гул мотора в меню (луп);
-//   music         soundtrack.mp3 — музыка в игре (луп);
-//   nya           nya-...-trimmed.mp3 — «ня» при headpat NPC;
-//   meow          meow.mp3 — мяуканье кошки;
-//   helicopter    helicopter-...-trimmed.mp3 — «поздравление» при 30/30;
-//   boots         boots.mp3 — быстрый бег (луп);
-//   cry/*.mp3     крики боли — при успешном попадании Bonk.
+// Файлы (все в папке audio/, крики — в audio/cry/):
+//   engine           audio/uninterrupted-peppy-engine-sound.mp3 — гул мотора в меню (луп);
+//   music            audio/soundtrack.mp3 — музыка в игре (луп);
+//   nya              audio/nya-...-trimmed.mp3 — «ня» при headpat NPC;
+//   meow             audio/meow.mp3 — мяуканье кошки;
+//   helicopter       audio/helicopter-...-trimmed.mp3 — «поздравление» при 30/30;
+//   boots            audio/boots.mp3 — быстрый бег (луп);
+//   audio/cry/*.mp3  крики боли — при успешном попадании Bonk.
 //
 // Микшер:
 //   master (общий) → destination
@@ -15,7 +15,7 @@
 //   музыка игры — слайдер «Музыка» не трогает мяу/бонк/бег и прочее.
 //
 // Крики боли: одновременно звучит только ОДИН — новый крик заменяет старый.
-// Файл audio-8635237-...-trimmed.mp3 — редкий: шанс 10%, остальные —
+// Файл audio/cry/audio-8635237-...-trimmed.mp3 — редкий: шанс 10%, остальные —
 // равновероятно из четырёх.
 //
 // Взмах биты (squeak) синтезируется здесь же — файла для него нет.
@@ -25,21 +25,21 @@
 // луп-намерения (engine/music/running) запоминаются и включаются автоматически.
 
 const FILES = {
-  engine: 'uninterrupted-peppy-engine-sound.mp3',
-  music: 'soundtrack.mp3',
-  nya: 'nya-1798115093466-48nwc-trimmed.mp3',
-  meow: 'meow.mp3',
+  engine: 'audio/uninterrupted-peppy-engine-sound.mp3',
+  music: 'audio/soundtrack.mp3',
+  nya: 'audio/nya-1798115093466-48nwc-trimmed.mp3',
+  meow: 'audio/meow.mp3',
   helicopter:
-    'helicopter-helicopter-parakofer-parakofer-1798115149168-hvl8b-trimmed.mp3',
-  boots: 'boots.mp3',
+    'audio/helicopter-helicopter-parakofer-parakofer-1798115149168-hvl8b-trimmed.mp3',
+  boots: 'audio/boots.mp3',
 };
 const CRY_FILES = [
-  'cry/cebdae8afcdc6ab-1798115781317-slbeq-trimmed.mp3',
-  'cry/audio-8635237-1798115810265-02tiy-trimmed.mp3', // редкий: 10%
-  'cry/681e8fc7bfdf135.mp3',
-  'cry/3da538630a9ec9c.mp3',
+  'audio/cry/cebdae8afcdc6ab-1798115781317-slbeq-trimmed.mp3',
+  'audio/cry/audio-8635237-1798115810265-02tiy-trimmed.mp3', // редкий: 10%
+  'audio/cry/681e8fc7bfdf135.mp3',
+  'audio/cry/3da538630a9ec9c.mp3',
 ];
-const RARE_CRY = 'cry/audio-8635237-1798115810265-02tiy-trimmed.mp3';
+const RARE_CRY = 'audio/cry/audio-8635237-1798115810265-02tiy-trimmed.mp3';
 const RARE_CRY_CHANCE = 0.1; // 10%
 
 // Громкости лупов (разовые звуки — на полную). Мотор приглушен в8 раз
@@ -108,7 +108,17 @@ export class Sound {
   // --- Разблокировка звука по первому жесту пользователя ---
   unlock() {
     if (!this.ctx) return;
-    if (this.ctx.state === 'suspended') this.ctx.resume();
+    if (this.ctx.state === 'suspended') {
+      // resume() асинхронный: состояние 'running' наступит не сразу, а
+      // _applyIntents() ниже его ещё не видит. Поэтому намерения лупов
+      // применяем ещё и по завершении resume — иначе при быстрой загрузке
+      // файлов (они декодируются, пока контекст спит) мотор в меню
+      // «теряется» и не запускается до первого прямого setEngine().
+      this.ctx
+        .resume()
+        .then(() => this._applyIntents())
+        .catch(() => {});
+    }
     this._unlocked = true;
     this._applyIntents();
   }
