@@ -105,10 +105,15 @@ export class Sound {
     return this.ctx.decodeAudioData(data);
   }
 
-  // --- Разблокировка звука по первому жесту пользователя ---
+  // --- Разблокировка звука по жесту пользователя ---
+  // Вызывается на КАЖДОМ жесте (см. retryUnlock внизу): на мобильных
+  // браузерах (iOS/Android) первый resume() иногда «проглатывается»
+  // политикой автовоспроизведения. unlock() дёшев: если контекст уже
+  // running, ничего не делает.
   unlock() {
     if (!this.ctx) return;
-    if (this.ctx.state === 'suspended') {
+    // 'interrupted' — состояние iOS (аудио-сессия прервана системой)
+    if (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') {
       // resume() асинхронный: состояние 'running' наступит не сразу, а
       // _applyIntents() ниже его ещё не видит. Поэтому намерения лупов
       // применяем ещё и по завершении resume — иначе при быстрой загрузке
@@ -283,10 +288,8 @@ export class Sound {
 // Синглтон на всю игру + авторазблокировка по первому жесту
 export const sound = new Sound();
 
-const unlockOnce = () => {
-  sound.unlock();
-  window.removeEventListener('pointerdown', unlockOnce);
-  window.removeEventListener('keydown', unlockOnce);
-};
-window.addEventListener('pointerdown', unlockOnce);
-window.addEventListener('keydown', unlockOnce);
+// Разблокировка на каждом жесте, а не только на первом: на телефоне первый
+// resume() может не засчитать политика браузера — следующий жест добьёт.
+const retryUnlock = () => sound.unlock();
+window.addEventListener('pointerdown', retryUnlock);
+window.addEventListener('keydown', retryUnlock);

@@ -3,6 +3,7 @@ import { MENU, NPCS, PLAYER } from './config.js';
 import { createHumanoid } from './character.js';
 import { makePhone } from './npc.js';
 import { openLeadersWindow, openSoundWindow } from './ui.js';
+import { sound } from './sound.js';
 
 // Главное меню. Слева — 3D-анимация: вид на жёлтое такси спереди ВЕЧЕРОМ.
 // За рулём Германикус, на переднем пассажирском Светланикус (достаёт телефон
@@ -130,6 +131,7 @@ export class MainMenu {
     // звук, а намерение мотора (setEngine(true) в main.js) применится само.
     const goOverlay = document.getElementById('go-overlay');
     document.getElementById('btn-go').addEventListener('click', () => {
+      sound.unlock(); // надёжная разблокировка внутри жеста клика (телефоны)
       goOverlay.classList.remove('visible');
       this.show();
     });
