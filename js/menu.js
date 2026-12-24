@@ -127,12 +127,15 @@ export class MainMenu {
     });
 
     // Стартовое окошко «Go» (go-overlay): до нажатия главное меню скрыто.
-    // Клик по «Go» — жест пользователя: unlockOnce в sound.js разблокирует
-    // звук, а намерение мотора (setEngine(true) в main.js) применится само.
+    // sound.unlock() — СТРОГО ПЕРВОЙ операцией и синхронно внутри жеста клика:
+    // на мобильных AudioContext.resume() должен вызываться прямо в обработчике
+    // жеста (до await/setTimeout/анимаций и переключения экранов). Дальше —
+    // обычная логика: скрыть окошко, показать меню; намерение мотора
+    // (setEngine(true) в main.js) применит _applyIntents() в sound.js.
     const goOverlay = document.getElementById('go-overlay');
     document.getElementById('btn-go').addEventListener('click', () => {
-      sound.unlock(); // надёжная разблокировка внутри жеста клика (телефоны)
-      goOverlay.classList.remove('visible');
+      sound.unlock(); // 1) строго первой, синхронно
+      goOverlay.classList.remove('visible'); // 2) затем существующая логика
       this.show();
     });
     document.body.classList.add('menu-open'); // HUD скрыт, пока открыт сплэш

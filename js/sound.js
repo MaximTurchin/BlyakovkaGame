@@ -112,26 +112,23 @@ export class Sound {
   }
 
   // --- Разблокировка звука по жесту пользователя ---
-  // Вызывается на КАЖДОМ жесте (см. retryUnlock внизу): на мобильных
-  // браузерах (iOS/Android) первый resume() иногда «проглатывается»
-  // политикой автовоспроизведения. unlock() дёшев: если контекст уже
-  // running, ничего не делает.
+  // Вызывается СТРОГО синхронно из обработчика жеста (клик «Go» в menu.js
+  // первой операцией + глобальный retryUnlock на каждом pointerdown/touchend/
+  // keydown): на мобильных AudioContext.resume() должен вызываться прямо в
+  // обработчике пользовательского жеста — не после await/setTimeout/анимаций.
+  // resume() вызываем безусловно: повторный вызов при уже running безвреден,
+  // зато WebView с нетипичной политикой (Discord и т.п.) не «проглотит» жест.
   unlock() {
     if (!this.ctx) return;
-    // 'interrupted' — состояние iOS (аудио-сессия прервана системой)
-    if (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') {
-      // resume() асинхронный: состояние 'running' наступит не сразу, а
-      // _applyIntents() ниже его ещё не видит. Поэтому намерения лупов
-      // применяем ещё и по завершении resume — иначе при быстрой загрузке
-      // файлов (они декодируются, пока контекст спит) мотор в меню
-      // «теряется» и не запускается до первого прямого setEngine().
-      this.ctx
-        .resume()
-        .then(() => this._applyIntents())
-        .catch(() => {});
-    }
     this._unlocked = true;
+    const resumePromise = this.ctx.resume();
+    // синхронно: если контекст уже running — намерения лупов применятся сразу
     this._applyIntents();
+    // асинхронно: состояние 'running' наступит позже resume (на мобильных —
+    // не сразу), поэтому намерения применяем ещё и по его завершении
+    if (resumePromise) {
+      resumePromise.then(() => this._applyIntents()).catch(() => {});
+    }
   }
 
   get _ready() {
@@ -195,21 +192,37 @@ export class Sound {
   }
 
   // --- Мотор такси (главное меню) ---
+  // Намерение запоминается ВСЕГДА; сам луп запускается только когда контекст
+  // разблокирован и running. Если ещё не готово (файлы не загружены / контекст
+  // спит) — намерение применит _applyIntents(): по завершении загрузки (_loadAll),
+  // после unlock и при переходе контекста в running (onstatechange).
   setEngine(on) {
     this._engine = on;
-    this._setLoop('engine', on, this._bufs.engine);
+    if (on) {
+      if (this._unlocked && this._ready) this._setLoop('engine', true, this._bufs.engine);
+    } else {
+      this._setLoop('engine', false, this._bufs.engine);
+    }
   }
 
-  // --- Музыка в игре ---
+  // --- Музыка в игре --- (та же схема: намерение всегда, запуск когда готово)
   setMusic(on) {
     this._music = on;
-    this._setLoop('music', on, this._bufs.music);
+    if (on) {
+      if (this._unlocked && this._ready) this._setLoop('music', true, this._bufs.music);
+    } else {
+      this._setLoop('music', false, this._bufs.music);
+    }
   }
 
-  // --- Быстрый бег ---
+  // --- Быстрый бег --- (та же схема)
   setRunning(on) {
     this._running = on;
-    this._setLoop('boots', on, this._bufs.boots);
+    if (on) {
+      if (this._unlocked && this._ready) this._setLoop('boots', true, this._bufs.boots);
+    } else {
+      this._setLoop('boots', false, this._bufs.boots);
+    }
   }
 
   // --- Мяуканье кошки (headpat) ---
