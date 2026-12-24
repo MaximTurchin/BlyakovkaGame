@@ -1,0 +1,399 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0d0a08;
+}
+
+#scene,
+#scene canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+#scene canvas {
+  cursor: grab;
+  touch-action: none; /* тач-жесты не должен перехватывать браузер */
+}
+
+/* --- Тач-управление: джойстик и кнопки --- */
+#touch-ui {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+#joy-base {
+  position: fixed;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: rgba(255, 217, 138, 0.12);
+  border: 2px solid rgba(255, 217, 138, 0.35);
+  display: none;
+}
+
+#joy-knob {
+  position: absolute;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: rgba(255, 217, 138, 0.45);
+  left: 32px;
+  top: 32px;
+}
+
+#touch-buttons {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  display: none;
+  gap: 14px;
+  pointer-events: auto;
+}
+
+body.touch-active #touch-buttons,
+#touch-buttons.force-visible {
+  display: flex;
+}
+
+@media (pointer: coarse) {
+  #touch-buttons {
+    display: flex;
+  }
+}
+
+#touch-buttons button {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 217, 138, 0.5);
+  background: rgba(15, 12, 9, 0.6);
+  color: #ffd98a;
+  font: 700 15px system-ui, "Segoe UI", sans-serif;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#touch-buttons button:active {
+  background: rgba(255, 217, 138, 0.3);
+}
+
+#hud {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  color: #e8dcc8;
+  font: 14px/1.55 system-ui, "Segoe UI", sans-serif;
+  user-select: none;
+  pointer-events: none;
+  /* подсказка видна 5 секунд после старта, затем плавно гаснет */
+  animation: hud-fade 0.8s ease 5s forwards;
+}
+
+@keyframes hud-fade {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+.hud-title {
+  font-size: 22px;
+  font-weight: 700;
+  color: #ffd98a;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+  margin-bottom: 8px;
+}
+
+.hud-keys {
+  background: rgba(15, 12, 9, 0.6);
+  border: 1px solid rgba(255, 217, 138, 0.25);
+  border-radius: 10px;
+  padding: 8px 12px;
+  backdrop-filter: blur(4px);
+}
+
+.hud-keys b {
+  color: #ffd98a;
+  font-weight: 600;
+}
+
+/* --- Счётчик и секундомер (слева сверху) --- */
+#hud-stats {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  display: flex;
+  gap: 10px;
+  user-select: none;
+  pointer-events: none;
+  z-index: 10;
+}
+
+#hud-score,
+#hud-timer {
+  background: rgba(15, 12, 9, 0.6);
+  border: 1px solid rgba(255, 217, 138, 0.25);
+  border-radius: 10px;
+  padding: 6px 12px;
+  color: #ffd98a;
+  font: 700 18px/1.2 system-ui, "Segoe UI", sans-serif;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(4px);
+}
+
+#hud-timer {
+  color: #e8dcc8;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Кнопка меню (справа сверху) --- */
+#menu-btn {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 20;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 217, 138, 0.35);
+  background: rgba(15, 12, 9, 0.6);
+  color: #ffd98a;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+}
+
+#menu-btn:hover {
+  background: rgba(255, 217, 138, 0.2);
+}
+
+/* --- Оверлеи: меню-пауза и окошко имени --- */
+.overlay {
+  position: fixed;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(8, 6, 4, 0.65);
+  backdrop-filter: blur(3px);
+  z-index: 30;
+}
+
+.overlay.visible {
+  display: flex;
+}
+
+.overlay-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 300px;
+  max-width: 90vw;
+  padding: 24px 28px;
+  background: rgba(20, 16, 12, 0.95);
+  border: 1px solid rgba(255, 217, 138, 0.35);
+  border-radius: 14px;
+  color: #e8dcc8;
+  font-family: system-ui, "Segoe UI", sans-serif;
+}
+
+.overlay-panel h2 {
+  margin-bottom: 4px;
+  color: #ffd98a;
+  font-size: 22px;
+  text-align: center;
+}
+
+.overlay-panel button {
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 217, 138, 0.4);
+  background: rgba(255, 217, 138, 0.12);
+  color: #ffd98a;
+  font: 600 15px system-ui, "Segoe UI", sans-serif;
+  cursor: pointer;
+}
+
+.overlay-panel button:hover {
+  background: rgba(255, 217, 138, 0.25);
+}
+
+#name-input {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 217, 138, 0.4);
+  background: rgba(15, 12, 9, 0.8);
+  color: #e8dcc8;
+  font: 500 15px system-ui, "Segoe UI", sans-serif;
+  outline: none;
+}
+
+#name-input:focus {
+  border-color: #ffd98a;
+}
+
+/* --- Список лидеров в отдельном окне (#leaders-overlay) --- */
+/* Окно открывается и из главного меню, и из паузы; поэтому z-index выше,
+   чем у #main-menu (40) — иначе панель меню рисовалась бы поверх окна. */
+#leaders-overlay {
+  z-index: 45;
+}
+
+#leaders-window-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+#leaders-window-list li {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  padding: 6px 10px;
+  background: rgba(255, 217, 138, 0.07);
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.leaders-place {
+  min-width: 24px;
+  color: #ffd98a;
+  font-weight: 700;
+}
+
+.leaders-name {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.leaders-time {
+  color: #ffd98a;
+  font-variant-numeric: tabular-nums;
+}
+
+.leaders-empty {
+  justify-content: center;
+  color: rgba(232, 220, 200, 0.6);
+}
+
+/* --- Окно «Звук» (#sound-overlay): два слайдера --- */
+#sound-overlay {
+  z-index: 45;
+}
+
+.sound-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.sound-row small {
+  color: rgba(232, 220, 200, 0.55);
+  font-weight: 400;
+}
+
+.sound-row input[type='range'] {
+  width: 100%;
+  accent-color: #ffd98a;
+  cursor: pointer;
+}
+
+/* --- Главное меню --- */
+/* Контейнер на весь экран, но клики проходят насквозь: интерактивна
+   только панель справа (#mm-panel). Слева видно 3D-анимацию такси
+   (рендер сцены menu.js в тот же canvas). */
+#main-menu {
+  position: fixed;
+  inset: 0;
+  display: none;
+  z-index: 40;
+  pointer-events: none;
+}
+
+#main-menu.visible {
+  display: block;
+}
+
+/* Название в две строки — сверху по центру */
+#mm-title {
+  position: absolute;
+  top: 4vh;
+  left: 0;
+  right: 0;
+  text-align: center;
+  color: #ffd98a;
+  font: 800 clamp(34px, 6vw, 64px) / 1.12 system-ui, "Segoe UI", sans-serif;
+  letter-spacing: 1px;
+  text-shadow: 0 3px 16px rgba(0, 0, 0, 0.75);
+  user-select: none;
+}
+
+/* Панель меню — справа, по вертикали по центру */
+#mm-panel {
+  position: absolute;
+  right: 5vw;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 280px;
+  max-width: 86vw;
+  padding: 24px 28px;
+  background: rgba(20, 16, 12, 0.88);
+  border: 1px solid rgba(255, 217, 138, 0.35);
+  border-radius: 14px;
+  pointer-events: auto;
+  backdrop-filter: blur(4px);
+}
+
+#mm-panel button {
+  padding: 12px 16px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 217, 138, 0.4);
+  background: rgba(255, 217, 138, 0.12);
+  color: #ffd98a;
+  font: 600 17px system-ui, "Segoe UI", sans-serif;
+  cursor: pointer;
+}
+
+#mm-panel button:hover {
+  background: rgba(255, 217, 138, 0.25);
+}
+
+/* Узкие экраны: панель на всю ширину с отступами */
+@media (max-width: 640px) {
+  #mm-panel {
+    left: 16px;
+    right: 16px;
+    min-width: 0;
+  }
+}
+
+/* Пока открыто главное меню, игровой HUD прячем */
+body.menu-open #hud-stats,
+body.menu-open #menu-btn,
+body.menu-open #hud,
+body.menu-open #touch-ui {
+  display: none;
+}
