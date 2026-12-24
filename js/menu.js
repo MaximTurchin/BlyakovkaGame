@@ -125,21 +125,15 @@ export class MainMenu {
       if (this.active) openSoundWindow();
     });
 
-    // Подсказка «Go»: звук включится после первого жеста (политика
-    // автовоспроизведения браузеров). Исчезает при первом pointerdown/keydown —
-    // том же жесте, что разблокирует звук (unlockOnce в sound.js)
-    const hint = document.getElementById('mm-hint');
-    if (hint) {
-      const dismissHint = () => {
-        hint.classList.add('hidden');
-        window.removeEventListener('pointerdown', dismissHint);
-        window.removeEventListener('keydown', dismissHint);
-      };
-      window.addEventListener('pointerdown', dismissHint);
-      window.addEventListener('keydown', dismissHint);
-    }
-
-    this.show();
+    // Стартовое окошко «Go» (go-overlay): до нажатия главное меню скрыто.
+    // Клик по «Go» — жест пользователя: unlockOnce в sound.js разблокирует
+    // звук, а намерение мотора (setEngine(true) в main.js) применится само.
+    const goOverlay = document.getElementById('go-overlay');
+    document.getElementById('btn-go').addEventListener('click', () => {
+      goOverlay.classList.remove('visible');
+      this.show();
+    });
+    document.body.classList.add('menu-open'); // HUD скрыт, пока открыт сплэш
   }
 
   show() {
