@@ -61,6 +61,12 @@ export class Sound {
       this.musicBus = this.ctx.createGain();
       this.musicBus.gain.value = 1; // музыка: мотор + саундтрек (слайдер)
       this.musicBus.connect(this.master);
+      // Мобильные WebView (Discord и т.п.) могут «проспать» контекст дольше,
+      // чем длится жест: состояние становится 'running' позже resume().
+      // Переприменяем намерения лупов при ЛЮБОМ переходе в running.
+      this.ctx.onstatechange = () => {
+        if (this.ctx.state === 'running') this._applyIntents();
+      };
     }
     this._unlocked = false;
     // буферы: ключ → AudioBuffer; крики разделены на обычные и редкий
@@ -292,4 +298,5 @@ export const sound = new Sound();
 // resume() может не засчитать политика браузера — следующий жест добьёт.
 const retryUnlock = () => sound.unlock();
 window.addEventListener('pointerdown', retryUnlock);
+window.addEventListener('touchend', retryUnlock);
 window.addEventListener('keydown', retryUnlock);
