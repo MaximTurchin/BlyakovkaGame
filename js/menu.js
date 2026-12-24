@@ -125,6 +125,20 @@ export class MainMenu {
       if (this.active) openSoundWindow();
     });
 
+    // Подсказка «Go»: звук включится после первого жеста (политика
+    // автовоспроизведения браузеров). Исчезает при первом pointerdown/keydown —
+    // том же жесте, что разблокирует звук (unlockOnce в sound.js)
+    const hint = document.getElementById('mm-hint');
+    if (hint) {
+      const dismissHint = () => {
+        hint.classList.add('hidden');
+        window.removeEventListener('pointerdown', dismissHint);
+        window.removeEventListener('keydown', dismissHint);
+      };
+      window.addEventListener('pointerdown', dismissHint);
+      window.addEventListener('keydown', dismissHint);
+    }
+
     this.show();
   }
 
